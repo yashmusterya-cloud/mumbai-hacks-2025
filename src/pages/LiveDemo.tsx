@@ -39,35 +39,35 @@ export default function LiveDemo() {
   };
 
   const skuMatches = [
-    { 
-      sku: "AP-XLPE-95A", 
-      match: 100, 
+    {
+      sku: "AP-XLPE-95A",
+      match: 100,
       armouring: "Aluminium",
       insulation: "XLPE",
       voltage: "1100V",
       size: "95 sqmm",
       standard: "IS 7098-II",
-      reason: "Perfect match - All specifications aligned" 
+      reason: "Perfect match - All specifications aligned"
     },
-    { 
-      sku: "AP-XLPE-95C", 
-      match: 87, 
+    {
+      sku: "AP-XLPE-95C",
+      match: 87,
       armouring: "Copper",
       insulation: "XLPE",
       voltage: "1100V",
       size: "95 sqmm",
       standard: "IS 7098-II",
-      reason: "Armouring type differs from requirement" 
+      reason: "Armouring type differs from requirement"
     },
-    { 
-      sku: "AP-PVC-95A", 
-      match: 78, 
+    {
+      sku: "AP-PVC-95A",
+      match: 78,
       armouring: "Aluminium",
       insulation: "PVC",
       voltage: "1100V",
       size: "95 sqmm",
       standard: "IS 7098-II",
-      reason: "Insulation type differs from requirement" 
+      reason: "Insulation type differs from requirement"
     },
   ];
 
@@ -85,16 +85,41 @@ export default function LiveDemo() {
     grandTotal: 513500,
   };
 
-  const handleLoadRFP = () => {
+  const [rfpData, setRfpData] = useState<any>(null);
+
+  const handleLoadRFP = async () => {
     setIsProcessing(true);
-    setTimeout(() => {
+    try {
+      const sampleText = `
+        Item: 1100V, 3C 95 sqmm Aluminium Cable
+        Quantity: 1200 meters
+        Insulation: XLPE
+        Armouring: Aluminium
+        Voltage: 1100V
+        Size: 95 sqmm
+        Standard: IS 7098 Part-II
+        Tests: Tensile Strength Test, Insulation Resistance Test, High Voltage Test
+      `;
+      // Dynamic import to avoid build issues if file doesn't exist yet
+      const { api } = await import("@/lib/api");
+      const data = await api.analyzeRFP(sampleText, "Sample Cable RFP");
+      setRfpData(data);
+
       setCurrentStep(1);
-      setIsProcessing(false);
       toast({
         title: "RFP Loaded Successfully",
-        description: "Sample RFP specifications extracted and parsed.",
+        description: "Sample RFP specifications extracted and parsed by Gemini AI.",
       });
-    }, 1500);
+    } catch (error) {
+      console.error(error);
+      toast({
+        title: "Error",
+        description: "Failed to connect to backend. Make sure server is running.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleExtractRequirements = () => {
@@ -144,7 +169,7 @@ export default function LiveDemo() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      
+
       <div className="sticky top-16 z-40">
         <AgentStatus />
       </div>
@@ -155,7 +180,7 @@ export default function LiveDemo() {
           <div className="bg-card p-8 rounded-lg shadow-xl border-2 border-primary/50 max-w-md w-full mx-4">
             <div className="space-y-6">
               <h3 className="text-xl font-semibold text-center">AI Agent Processing</h3>
-              <ProcessingProgress 
+              <ProcessingProgress
                 stages={[
                   { label: "Analyzing request...", duration: 600 },
                   { label: "Processing data...", duration: 700 },
@@ -179,7 +204,7 @@ export default function LiveDemo() {
             <p className="text-xl text-muted-foreground">
               Watch the Main Agent orchestrate specialized AI agents to process a complete RFP from start to finish in real-time
             </p>
-            
+
             {/* Agent Timeline */}
             <div className="mt-8 flex items-center justify-center gap-3 flex-wrap">
               <div className="flex items-center gap-2 px-3 py-2 bg-agent-sales/10 rounded-lg border border-agent-sales/20">
@@ -209,7 +234,7 @@ export default function LiveDemo() {
       {/* Step-by-Step Demo */}
       <section className="py-8">
         <div className="container mx-auto px-4 max-w-6xl space-y-12">
-          
+
           {/* Step 1: Load Sample RFP */}
           <Card className="border-2 border-primary/30 animate-fade-in-up">
             <CardHeader>
@@ -230,9 +255,9 @@ export default function LiveDemo() {
             </CardHeader>
             <CardContent className="space-y-4">
               {currentStep === 0 && (
-                <Button 
-                  variant="hero" 
-                  size="lg" 
+                <Button
+                  variant="hero"
+                  size="lg"
                   onClick={handleLoadRFP}
                   className="group"
                 >
@@ -295,9 +320,9 @@ export default function LiveDemo() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {currentStep === 1 && (
-                  <Button 
-                    variant="default" 
-                    size="lg" 
+                  <Button
+                    variant="default"
+                    size="lg"
                     onClick={handleExtractRequirements}
                   >
                     <FileText className="w-5 h-5 mr-2" />
@@ -361,9 +386,9 @@ export default function LiveDemo() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {currentStep === 2 && (
-                  <Button 
-                    variant="default" 
-                    size="lg" 
+                  <Button
+                    variant="default"
+                    size="lg"
                     onClick={handleTechnicalMatching}
                     className="bg-agent-technical hover:bg-agent-technical/90"
                   >
@@ -393,12 +418,11 @@ export default function LiveDemo() {
                               <TableCell>
                                 <div className="flex items-center gap-2">
                                   <div className="w-24 bg-muted rounded-full h-2">
-                                    <div 
-                                      className={`h-full rounded-full ${
-                                        match.match >= 95 ? 'bg-status-complete' : 
-                                        match.match >= 80 ? 'bg-status-active' : 
-                                        'bg-status-warning'
-                                      }`}
+                                    <div
+                                      className={`h-full rounded-full ${match.match >= 95 ? 'bg-status-complete' :
+                                          match.match >= 80 ? 'bg-status-active' :
+                                            'bg-status-warning'
+                                        }`}
                                       style={{ width: `${match.match}%` }}
                                     />
                                   </div>
@@ -441,12 +465,11 @@ export default function LiveDemo() {
                           </div>
                           <div className="flex items-center gap-2">
                             <div className="flex-1 bg-muted rounded-full h-2">
-                              <div 
-                                className={`h-full rounded-full ${
-                                  match.match >= 95 ? 'bg-status-complete' : 
-                                  match.match >= 80 ? 'bg-status-active' : 
-                                  'bg-status-warning'
-                                }`}
+                              <div
+                                className={`h-full rounded-full ${match.match >= 95 ? 'bg-status-complete' :
+                                    match.match >= 80 ? 'bg-status-active' :
+                                      'bg-status-warning'
+                                  }`}
                                 style={{ width: `${match.match}%` }}
                               />
                             </div>
@@ -494,9 +517,9 @@ export default function LiveDemo() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {currentStep === 3 && (
-                  <Button 
-                    variant="default" 
-                    size="lg" 
+                  <Button
+                    variant="default"
+                    size="lg"
                     onClick={handlePricingCalculation}
                     className="bg-agent-pricing hover:bg-agent-pricing/90"
                   >
@@ -596,9 +619,9 @@ export default function LiveDemo() {
                 </div>
 
                 <div className="flex flex-wrap gap-4">
-                  <Button 
-                    variant="hero" 
-                    size="lg" 
+                  <Button
+                    variant="hero"
+                    size="lg"
                     onClick={handleGenerateResponse}
                     className="group"
                   >

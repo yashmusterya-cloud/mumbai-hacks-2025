@@ -1,0 +1,42 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model RFP {
+  id          String   @id @default(uuid())
+  title       String?
+  content     String   // The raw text or parsed content of the RFP
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  status      String   @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+  
+  // Relations
+  agentResponses AgentResponse[]
+}
+
+model AgentResponse {
+  id        String   @id @default(uuid())
+  rfpId     String
+  agentType String   // SALES, TECHNICAL, PRICING, MAIN
+  content   String   // JSON string or text response from the agent
+  createdAt DateTime @default(now())
+  
+  rfp       RFP      @relation(fields: [rfpId], references: [id])
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String   // In a real app, this should be hashed!
+  name      String?
+  role      String   @default("sales") // sales, admin
+  createdAt DateTime @default(now())
+}
